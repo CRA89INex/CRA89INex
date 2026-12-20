@@ -17,11 +17,12 @@ public final class SessionEngine {
         case returnPrompt
     }
 
-    /// Fokus's fixed check-in schedule: offsets from session start.
-    /// The "5 min before end" notice at the 90-minute mark is deliberately
-    /// not here — it's informational, not a check-in, and is scheduled by
-    /// the app layer instead (see `SessionStore`).
-    public static let fokusCheckInOffsets: [TimeInterval] = [25 * 60, 40 * 60]
+    /// Fokus's default fixed check-in schedule: offsets from session start.
+    /// Overridable per session (see `startSession`) so the app layer can
+    /// expose this as a Settings preference. The "5 min before end" notice
+    /// is deliberately not here — it's informational, not a check-in, and
+    /// is scheduled by the app layer instead (see `SessionStore`).
+    public static let defaultFokusCheckInOffsets: [TimeInterval] = [25 * 60, 40 * 60]
 
     // MARK: State
 
@@ -43,6 +44,10 @@ public final class SessionEngine {
     /// Remembers the last chosen Anker pace so `chooseNewIntention` can
     /// carry it forward when it isn't respecified.
     private var lastAnkerIntervalMinutes: TimeInterval = 6
+    /// Remembers the last Fokus check-in schedule so `chooseNewIntention`
+    /// can carry it forward when it isn't respecified.
+    private var lastFokusCheckInOffsets: [TimeInterval] = SessionEngine.defaultFokusCheckInOffsets
+    private var fokusCheckInOffsets: [TimeInterval] = SessionEngine.defaultFokusCheckInOffsets
 
     // MARK: Side-effect hooks (set by the app layer)
 
@@ -66,9 +71,17 @@ public final class SessionEngine {
 
     // MARK: Starting
 
-    /// `ankerIntervalMinutes` (3–12) only matters for `.anker`; ignored for `.fokus`.
+    /// `ankerIntervalMinutes` (3–12) only matters for `.anker`.
+    /// `fokusCheckInOffsets` (seconds from session start) only matters for
+    /// `.fokus`; pass the person's configured schedule here, or omit to
+    /// reuse the last one used (or the built-in default on first use).
     @discardableResult
-    public func startSession(intentionText: String, mode: SessionMode, ankerIntervalMinutes: TimeInterval? = nil) -> Session {
+    public func startSession(
+        intentionText: String,
+        mode: SessionMode,
+        ankerIntervalMinutes: TimeInterval? = nil,
+        fokusCheckInOffsets: [TimeInterval]? = nil
+    ) -> Session {
         let trimmed = intentionText.trimmingCharacters(in: .whitespacesAndNewlines)
         let session = Session(intentionText: trimmed, startedAt: clock.now(), mode: mode)
         currentSession = session
@@ -80,6 +93,9 @@ public final class SessionEngine {
             intervalPolicy = CheckInIntervalPolicy(baseRange: CheckInIntervalPolicy.aroundChosenPace(minutes))
         case .fokus:
             intervalPolicy = nil
+            let offsets = fokusCheckInOffsets ?? lastFokusCheckInOffsets
+            lastFokusCheckInOffsets = offsets
+            self.fokusCheckInOffsets = offsets
         }
 
         missedCheckInStreak = 0
@@ -160,7 +176,12 @@ public final class SessionEngine {
         setPhase(.detour)
     }
 
-    public func chooseNewIntention(_ text: String, mode: SessionMode? = nil, ankerIntervalMinutes: TimeInterval? = nil) {
+    public func chooseNewIntention(
+        _ text: String,
+        mode: SessionMode? = nil,
+        ankerIntervalMinutes: TimeInterval? = nil,
+        fokusCheckInOffsets: [TimeInterval]? = nil
+    ) {
         guard phase == .correction || phase == .returnPrompt else { return }
         let priorMode = mode ?? currentSession?.mode ?? .fokus
         if phase == .returnPrompt, let detour = currentDetour {
@@ -168,7 +189,12 @@ public final class SessionEngine {
             detour.returned = false
         }
         _ = closeCurrentSession(automatically: false)
-        startSession(intentionText: text, mode: priorMode, ankerIntervalMinutes: ankerIntervalMinutes)
+        startSession(
+            intentionText: text,
+            mode: priorMode,
+            ankerIntervalMinutes: ankerIntervalMinutes,
+            fokusCheckInOffsets: fokusCheckInOffsets
+        )
     }
 
     @discardableResult
@@ -233,18 +259,19 @@ public final class SessionEngine {
         onScheduleCheckIn?(due)
     }
 
-    /// Fokus has exactly two fixed check-ins (25min, 40min from start); after
-    /// that, no more get scheduled. The count of check-ins already logged
-    /// for this session (`session.checkIns.count`) is the source of truth
-    /// for which one comes next, so this stays correct across correction/
-    /// detour detours that don't themselves add a `CheckIn`.
+    /// Fokus has exactly two fixed check-ins (default 25min, 40min from
+    /// start, configurable — see `startSession`); after that, no more get
+    /// scheduled. The count of check-ins already logged for this session
+    /// (`session.checkIns.count`) is the source of truth for which one
+    /// comes next, so this stays correct across correction/detour detours
+    /// that don't themselves add a `CheckIn`.
     private func scheduleNextFixedCheckIn(for session: Session) {
         let index = session.checkIns.count
-        guard index < Self.fokusCheckInOffsets.count else {
+        guard index < fokusCheckInOffsets.count else {
             nextCheckInDue = nil
             return
         }
-        let due = session.startedAt.addingTimeInterval(Self.fokusCheckInOffsets[index])
+        let due = session.startedAt.addingTimeInterval(fokusCheckInOffsets[index])
         nextCheckInDue = due
         onScheduleCheckIn?(due)
     }

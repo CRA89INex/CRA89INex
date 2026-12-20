@@ -1,7 +1,7 @@
 import Foundation
 
 /// Computes when the next Anker check-in should fire. (Fokus has its own
-/// fixed schedule — see `SessionEngine.fokusCheckInOffsets` — and doesn't
+/// fixed schedule — see `SessionEngine.defaultFokusCheckInOffsets` — and doesn't
 /// use this at all.)
 ///
 /// Intervals are sampled uniformly from a band around the pace the person

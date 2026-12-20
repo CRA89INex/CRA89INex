@@ -28,7 +28,7 @@ Die fünf offenen Punkte aus der Spezifikation wurden wie folgt entschieden:
 | Modus | Bedeutung | Mechanik |
 |---|---|---|
 | **Flow** | Einstieg und offenes Weiterarbeiten | Kein Check-in-Modus. Anlauf (5–30 min, wählbar) → offene Flow-Zeit, manuell beendet. Eigene Zustandsmaschine (`FlowSessionEngine`), kein `SessionMode`-Fall. |
-| **Fokus** | Konzentrierter Arbeitsblock, bis 90 Minuten | Fester Zeitplan statt Zufallsintervall: Check-ins nach 25 und 40 Minuten (`SessionEngine.fokusCheckInOffsets`), dazu ein rein informativer Hinweis 5 Minuten vor Ende (85-Minuten-Marke, `SessionStore.scheduleFokusWindupIfNeeded`) — keine Check-in-Antwort nötig, kein Zwangsende bei 90 Minuten. |
+| **Fokus** | Konzentrierter Arbeitsblock, Standard bis 90 Minuten | Fester Zeitplan statt Zufallsintervall: zwei Erinnerungen zu konfigurierbaren Zeitpunkten (Standard 25 und 40 Minuten), dazu ein rein informativer Hinweis vor Ende (Standard 5 Minuten vorher) — keine Check-in-Antwort nötig, kein Zwangsende. Sitzungslänge und beide Zeitpunkte sind in Einstellungen → „Fokus" einstellbar (`FokusSettings`), **nicht** auf der Fokus-Startseite selbst. |
 | **Anker** | Häufige, sanfte Rückkehr — Ziel: Dranbleiben | Check-ins in einem vom Nutzer gewählten Rhythmus (3–12 min), adaptiv gedämpft/verdichtet über `CheckInIntervalPolicy` genau wie zuvor. Der gewählte Wert bestimmt die Mitte einer ±2-Minuten-Bandbreite (`CheckInIntervalPolicy.aroundChosenPace`). |
 
 `SessionMode` (IntentionCore) kennt nur noch `.fokus` und `.anker` — Flow

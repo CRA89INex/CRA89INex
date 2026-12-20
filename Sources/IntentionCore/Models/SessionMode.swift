@@ -5,7 +5,7 @@ import Foundation
 /// entirely in `FlowSessionEngine`.)
 ///
 /// - `fokus`: a bounded, structured work block with a fixed check-in
-///   schedule (see `SessionEngine.fokusCheckInOffsets`).
+///   schedule (see `SessionEngine.defaultFokusCheckInOffsets`).
 /// - `anker`: frequent, gentle check-ins at a pace the person chooses
 ///   (see `CheckInIntervalPolicy`).
 public enum SessionMode: String, Codable, CaseIterable, Sendable {
