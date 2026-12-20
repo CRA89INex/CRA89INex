@@ -7,6 +7,10 @@ import IntentionCore
 /// ever adding streaks, scores, or reminders about "missed" sessions.
 struct SettingsView: View {
     @AppStorage("defaultMode") private var defaultModeRawValue = EntryMode.fokus.rawValue
+    @AppStorage(FokusSettings.sessionLengthKey) private var fokusSessionLengthMinutes = FokusSettings.defaultSessionLengthMinutes
+    @AppStorage(FokusSettings.firstCheckInKey) private var fokusFirstCheckInMinutes = FokusSettings.defaultFirstCheckInMinutes
+    @AppStorage(FokusSettings.secondCheckInKey) private var fokusSecondCheckInMinutes = FokusSettings.defaultSecondCheckInMinutes
+    @AppStorage(FokusSettings.windupLeadKey) private var fokusWindupLeadMinutes = FokusSettings.defaultWindupLeadMinutes
     @State private var notificationsAuthorized: Bool?
 
     var body: some View {
@@ -28,6 +32,37 @@ struct SettingsView: View {
                             }
                         }
                         .pickerStyle(.segmented)
+                    }
+
+                    Section {
+                        Stepper(
+                            "Sitzungslänge: \(Int(fokusSessionLengthMinutes)) min",
+                            value: $fokusSessionLengthMinutes,
+                            in: 15...180,
+                            step: 5
+                        )
+                        Stepper(
+                            "Erste Erinnerung: \(Int(fokusFirstCheckInMinutes)) min",
+                            value: $fokusFirstCheckInMinutes,
+                            in: 5...150,
+                            step: 5
+                        )
+                        Stepper(
+                            "Zweite Erinnerung: \(Int(fokusSecondCheckInMinutes)) min",
+                            value: $fokusSecondCheckInMinutes,
+                            in: 5...150,
+                            step: 5
+                        )
+                        Stepper(
+                            "Hinweis vor Ende: \(Int(fokusWindupLeadMinutes)) min",
+                            value: $fokusWindupLeadMinutes,
+                            in: 1...15,
+                            step: 1
+                        )
+                    } header: {
+                        Text("Fokus")
+                    } footer: {
+                        Text("Die beiden Erinnerungen zählen ab Sitzungsbeginn. Der Hinweis vor Ende ist rein informativ — kein Check-in, keine Antwort nötig.")
                     }
 
                     Section("Benachrichtigungen") {

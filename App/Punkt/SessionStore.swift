@@ -30,11 +30,6 @@ final class SessionStore {
     /// "unanswered" (§7). Kept short: the point is a glance, not a task.
     private let checkInResponseWindow: TimeInterval = 5 * 60
 
-    /// Fokus's "5 min before end" notice fires at the 85-minute mark of a
-    /// 90-minute block. It's informational only — not a check-in, no
-    /// yes/no — so it's scheduled here rather than through the engine.
-    private static let fokusWindupOffset: TimeInterval = 85 * 60
-
     init(
         modelContext: ModelContext,
         notificationScheduler: NotificationScheduler = NotificationScheduler(),
@@ -52,7 +47,12 @@ final class SessionStore {
 
     func startSession(intentionText: String, mode: SessionMode, ankerIntervalMinutes: TimeInterval? = nil) {
         guard !intentionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        engine.startSession(intentionText: intentionText, mode: mode, ankerIntervalMinutes: ankerIntervalMinutes)
+        switch mode {
+        case .anker:
+            engine.startSession(intentionText: intentionText, mode: mode, ankerIntervalMinutes: ankerIntervalMinutes)
+        case .fokus:
+            engine.startSession(intentionText: intentionText, mode: mode, fokusCheckInOffsets: FokusSettings.checkInOffsets)
+        }
         rememberIntention(intentionText)
     }
 
@@ -69,7 +69,12 @@ final class SessionStore {
     }
 
     func chooseNewIntention(_ text: String) {
-        engine.chooseNewIntention(text)
+        // Always pass the current Fokus settings along (harmless if the
+        // continuing mode turns out to be Anker — the engine only reads
+        // this in its .fokus branch) so a mid-session Settings change is
+        // picked up by "Neue Intention" rather than carrying forward
+        // whatever was configured when the original session started.
+        engine.chooseNewIntention(text, fokusCheckInOffsets: FokusSettings.checkInOffsets)
         rememberIntention(text)
     }
 
@@ -172,7 +177,7 @@ final class SessionStore {
     /// be re-added rather than scheduled just once at session start).
     private func scheduleFokusWindupIfNeeded() {
         guard phase == .active, let session, session.mode == .fokus else { return }
-        let windupDate = session.startedAt.addingTimeInterval(Self.fokusWindupOffset)
+        let windupDate = session.startedAt.addingTimeInterval(FokusSettings.windupOffset)
         guard windupDate > .now else { return }
         Task {
             await notificationScheduler.scheduleFokusWindup(fireDate: windupDate)

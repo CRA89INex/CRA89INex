@@ -355,6 +355,31 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertNil(engine.nextCheckInDue)
     }
 
+    func testFokusUsesCustomCheckInOffsetsWhenProvided() {
+        let clock = TestClock()
+        let (engine, _) = makeEngine(clock: clock)
+        let session = engine.startSession(
+            intentionText: "Schreiben",
+            mode: .fokus,
+            fokusCheckInOffsets: [10 * 60, 20 * 60]
+        )
+
+        let due = try! XCTUnwrap(engine.nextCheckInDue)
+        XCTAssertEqual(due, session.startedAt.addingTimeInterval(10 * 60))
+    }
+
+    func testFokusCarriesForwardCustomOffsetsOnNewIntentionWhenNotRespecified() {
+        let clock = TestClock()
+        let (engine, _) = makeEngine(clock: clock)
+        engine.startSession(intentionText: "Schreiben", mode: .fokus, fokusCheckInOffsets: [10 * 60, 20 * 60])
+        engine.requestCorrection()
+
+        engine.chooseNewIntention("Lesen")
+
+        let due = try! XCTUnwrap(engine.nextCheckInDue)
+        XCTAssertEqual(due, engine.currentSession!.startedAt.addingTimeInterval(10 * 60))
+    }
+
     // MARK: Anker's user-adjustable pace
 
     func testAnkerUsesTheChosenPaceForItsIntervalBand() {
