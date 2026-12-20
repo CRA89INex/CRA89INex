@@ -9,3 +9,15 @@ xcuserdata/
 
 # macOS
 .DS_Store
+
+# Secrets & lokale Agent-Konfiguration
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/*.local.*
+*.pem
+*.key
+*.p12
+*.mobileprovision
+id_rsa*
